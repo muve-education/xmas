@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎄 新北耶誕城拍照尋寶任務</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+            background: linear-gradient(135deg, #1a2a44 0%, #2c1e3e 100%);
+            color: #ffffff;
+            margin: 0;
+            padding: 15px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+            width: 100%;
+            max-width: 1000px;
+        }
+        h1 {
+            margin: 0 0 8px 0;
+            font-size: 28px;
+            color: #ffd700;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+        }
+        #progress-bar {
+            font-size: 20px;
+            font-weight: bold;
+            background: rgba(255,255,255,0.15);
+            padding: 8px 20px;
+            border-radius: 25px;
+            display: inline-block;
+        }
+
+        /* 任務卡片網格（iPad 橫向自動排成 2x2 大按鈕） */
+        #quest-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+            flex-grow: 1;
+        }
+
+        .quest-card {
+            background: rgba(255, 255, 255, 0.95);
+            color: #222;
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            border: 5px solid #ffd700;
+            position: relative;
+            transition: transform 0.15s ease, border-color 0.2s ease;
+            min-height: 280px;
+        }
+        .quest-card.completed {
+            border-color: #28a745;
+            background: #f0fff4;
+        }
+
+        .quest-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 0 0 10px 0;
+            text-align: center;
+            color: #b30000;
+        }
+        .quest-card.completed .quest-title {
+            color: #1e7e34;
+        }
+
+        /* 照片顯示/點擊拍照大區域 */
+        .photo-area {
+            width: 100%;
+            height: 200px;
+            background-color: #e9ecef;
+            border: 3px dashed #888;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            overflow: hidden;
+            position: relative;
+        }
+        .photo-area:active {
+            transform: scale(0.98);
+        }
+        .photo-area img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .camera-hint {
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            pointer-events: none;
+        }
+        .camera-icon {
+            font-size: 56px;
+            margin-bottom: 5px;
+        }
+
+        /* 完成大印章 */
+        .stamp {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #28a745;
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+            padding: 6px 14px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transform: rotate(6deg);
+            display: none;
+            z-index: 10;
+        }
+        .quest-card.completed .stamp {
+            display: block;
+            animation: popIn 0.3s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5) rotate(0deg); opacity: 0; }
+            80% { transform: scale(1.15) rotate(8deg); }
+            100% { transform: scale(1) rotate(6deg); opacity: 1; }
+        }
+
+        /* 隱藏的檔案輸入框 */
+        input[type="file"] {
+            display: none;
+        }
+
+        /* 底部輔助按鈕列（重拍/自訂名稱/老師設定） */
+        .card-actions {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            gap: 10px;
+        }
+        .btn-retake {
+            flex-grow: 1;
+            padding: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .btn-album {
+            padding: 10px 14px;
+            font-size: 16px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* 底部總控制區 */
+        #footer-controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            z-index: 20;
+        }
+        .action-btn {
+            padding: 14px 28px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        #save-btn {
+            background-color: #ffd700;
+            color: #222;
+        }
+        #reset-btn {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        /* 彩帶 Canvas */
+        #canvas-confetti {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🎄 新北耶誕城拍照尋寶任務</h1>
+        <div id="progress-bar">目前進度：0 / 4</div>
+    </header>
+
+    <div id="quest-grid">
+        <!-- 任務 1 -->
+        <div class="quest-card" id="card-1">
+            <div class="stamp">✅ 完成！</div>
+            <div class="quest-title">任務 1：大耶誕樹合照</div>
+            <label class="photo-area" for="cam-1">
+                <div class="camera-hint" id="hint-1">
+                    <div class="camera-icon">📸</div>
+                    點我打開相機拍照
+                </div>
+                <img id="img-1" style="display:none;" alt="任務1照片">
+            </label>
+            <!-- capture="environment" 讓 iPad 直接開啟後鏡頭拍照 -->
+            <input type="file" id="cam-1" accept="image/*" capture="environment" onchange="handlePhoto(event, 1)">
+            <input type="file" id="alb-1" accept="image/*" onchange="handlePhoto(event, 1)">
+            <div class="card-actions">
+                <label class="btn-retake" for="cam-1">📷 拍照 / 重拍</label>
+                <label class="btn-album" for="alb-1">🖼️ 相簿</label>
+            </div>
+        </div>
+
+        <!-- 任務 2 -->
+        <div class="quest-card" id="card-2">
+            <div class="stamp">✅ 完成！</div>
+            <div class="quest-title">任務 2：閃亮光廊合照</div>
+            <label class="photo-area" for="cam-2">
+                <div class="camera-hint" id="hint-2">
+                    <div class="camera-icon">📸</div>
+                    點我打開相機拍照
+                </div>
+                <img id="img-2" style="display:none;" alt="任務2照片">
+            </label>
+            <input type="file" id="cam-2" accept="image/*" capture="environment" onchange="handlePhoto(event, 2)">
+            <input type="file" id="alb-2" accept="image/*" onchange="handlePhoto(event, 2)">
+            <div class="card-actions">
+                <label class="btn-retake" for="cam-2">📷 拍照 / 重拍</label>
+                <label class="btn-album" for="alb-2">🖼️ 相簿</label>
+            </div>
+        </div>
+
+        <!-- 任務 3 -->
+        <div class="quest-card" id="card-3">
+            <div class="stamp">✅ 完成！</div>
+            <div class="quest-title">任務 3：喜歡的主題裝置</div>
+            <label class="photo-area" for="cam-3">
+                <div class="camera-hint" id="hint-3">
+                    <div class="camera-icon">📸</div>
+                    點我打開相機拍照
+                </div>
+                <img id="img-3" style="display:none;" alt="任務3照片">
+            </label>
+            <input type="file" id="cam-3" accept="image/*" capture="environment" onchange="handlePhoto(event, 3)">
+            <input type="file" id="alb-3" accept="image/*" onchange="handlePhoto(event, 3)">
+            <div class="card-actions">
+                <label class="btn-retake" for="cam-3">📷 拍照 / 重拍</label>
+                <label class="btn-album" for="alb-3">🖼️ 相簿</label>
+            </div>
+        </div>
+
+        <!-- 任務 4 -->
+        <div class="quest-card" id="card-4">
+            <div class="stamp">✅ 完成！</div>
+            <div class="quest-title">任務 4：和家人比愛心</div>
+            <label class="photo-area" for="cam-4">
+                <div class="camera-hint" id="hint-4">
+                    <div class="camera-icon">📸</div>
+                    點我打開相機拍照
+                </div>
+                <img id="img-4" style="display:none;" alt="任務4照片">
+            </label>
+            <!-- 任務 4 預設也可以用自拍鏡頭 capture="user" 或維持後鏡頭 environment -->
+            <input type="file" id="cam-4" accept="image/*" capture="environment" onchange="handlePhoto(event, 4)">
+            <input type="file" id="alb-4" accept="image/*" onchange="handlePhoto(event, 4)">
+            <div class="card-actions">
+                <label class="btn-retake" for="cam-4">📷 拍照 / 重拍</label>
+                <label class="btn-album" for="alb-4">🖼️ 相簿</label>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer-controls">
+        <button id="save-btn" class="action-btn" onclick="alert('您可以直接按下 iPad 電源鍵+音量鍵截圖，就能把這張耶誕城集點卡存下來囉！')">📸 保存紀念卡提示</button>
+        <button id="reset-btn" class="action-btn" onclick="resetAll()">🔄 全部重來</button>
+    </div>
+
+    <canvas id="canvas-confetti"></canvas>
+
+    <script>
+        const totalQuests = 4;
+        const completedSet = new Set();
+
+        // Web Audio API 音效系統
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSuccessSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+        }
+
+        function playVictorySound() {
+            initAudio();
+            const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                const startTime = audioCtx.currentTime + idx * 0.13;
+                osc.frequency.setValueAtTime(freq, startTime);
+                gain.gain.setValueAtTime(0.3, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.45);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + 0.45);
+            });
+        }
+
+        function handlePhoto(event, id) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            initAudio();
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById(`img-${id}`);
+                const hint = document.getElementById(`hint-${id}`);
+                const card = document.getElementById(`card-${id}`);
+
+                img.src = e.target.result;
+                img.style.display = 'block';
+                hint.style.display = 'none';
+                card.classList.add('completed');
+
+                completedSet.add(id);
+                updateProgress();
+                playSuccessSound();
+
+                if (completedSet.size === totalQuests) {
+                    setTimeout(() => {
+                        playVictorySound();
+                        triggerConfetti();
+                    }, 300);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateProgress() {
+            const bar = document.getElementById('progress-bar');
+            if (completedSet.size === totalQuests) {
+                bar.textContent = `🎉 全部完成！（${completedSet.size} / ${totalQuests}）`;
+                bar.style.background = '#28a745';
+            } else {
+                bar.textContent = `目前進度：${completedSet.size} / ${totalQuests}`;
+                bar.style.background = 'rgba(255,255,255,0.15)';
+            }
+        }
+
+        function resetAll() {
+            if (!confirm('確定要清空所有照片，重新開始嗎？')) return;
+            completedSet.clear();
+            for (let i = 1; i <= totalQuests; i++) {
+                document.getElementById(`card-${i}`).classList.remove('completed');
+                const img = document.getElementById(`img-${i}`);
+                img.style.display = 'none';
+                img.src = '';
+                document.getElementById(`hint-${i}`).style.display = 'block';
+                document.getElementById(`cam-${i}`).value = '';
+                document.getElementById(`alb-${i}`).value = '';
+            }
+            updateProgress();
+        }
+
+        function triggerConfetti() {
+            const canvas = document.getElementById('canvas-confetti');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const ctx = canvas.getContext('2d');
+            const particles = Array.from({ length: 120 }).map(() => ({
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                vx: (Math.random() - 0.5) * 18,
+                vy: (Math.random() - 0.5) * 18 - 5,
+                color: `hsl(${Math.random() * 360}, 100%, 55%)`,
+                size: Math.random() * 9 + 5
+            }));
+
+            let frame = 0;
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.25;
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x, p.y, p.size, p.size);
+                });
+                if (++frame < 120) requestAnimationFrame(animate);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            animate();
+        }
+    </script>
+</body>
+</html>
