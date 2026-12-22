@@ -1,438 +1,718 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🎄 新北耶誕城拍照尋寶任務</title>
-    <style>
-        * { box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft JhengHei', sans-serif;
-            background: linear-gradient(135deg, #1a2a44 0%, #2c1e3e 100%);
-            color: #ffffff;
-            margin: 0;
-            padding: 15px;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            user-select: none;
-            overflow-x: hidden;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🎄 新北耶誕城拍照尋寶任務</title>
+<style>
+  :root{
+    --bg: #1a2a44;
+    --switch-color: #6FA8DC;
+    --confirm-color: #F2A65A;
+    --save-color: #52B788;
+  }
+  *{
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  html, body{
+    margin: 0; padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    background: linear-gradient(135deg, #1a2a44 0%, #2c1e3e 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    color: #ffffff;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow-x: hidden;
+  }
 
-        header {
-            text-align: center;
-            margin-bottom: 15px;
-            width: 100%;
-            max-width: 1000px;
-        }
-        h1 {
-            margin: 0 0 8px 0;
-            font-size: 28px;
-            color: #ffd700;
-            text-shadow: 0 2px 6px rgba(0,0,0,0.5);
-        }
-        #progress-bar {
-            font-size: 20px;
-            font-weight: bold;
-            background: rgba(255,255,255,0.15);
-            padding: 8px 20px;
-            border-radius: 25px;
-            display: inline-block;
-        }
+  .app{
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100dvh;
+  }
 
-        /* 任務卡片網格（iPad 橫向自動排成 2x2 大按鈕） */
-        #quest-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
-            width: 100%;
-            max-width: 1000px;
-            flex-grow: 1;
-        }
+  header{
+    text-align: center;
+    margin-bottom: 12px;
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  h1{
+    margin: 0;
+    font-size: clamp(20px, 3vw, 28px);
+    color: #ffd700;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+  #progress-bar{
+    font-size: 16px;
+    font-weight: bold;
+    background: rgba(255,255,255,0.18);
+    padding: 6px 16px;
+    border-radius: 25px;
+  }
 
-        .quest-card {
-            background: rgba(255, 255, 255, 0.95);
-            color: #222;
-            border-radius: 20px;
-            padding: 15px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
-            border: 5px solid #ffd700;
-            position: relative;
-            transition: transform 0.15s ease, border-color 0.2s ease;
-            min-height: 280px;
-        }
-        .quest-card.completed {
-            border-color: #28a745;
-            background: #f0fff4;
-        }
+  /* 任務卡片網格 */
+  #quest-grid{
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    width: 100%;
+    max-width: 1000px;
+    flex-grow: 1;
+  }
 
-        .quest-title {
-            font-size: 24px;
-            font-weight: bold;
-            margin: 0 0 10px 0;
-            text-align: center;
-            color: #b30000;
-        }
-        .quest-card.completed .quest-title {
-            color: #1e7e34;
-        }
+  .quest-card{
+    background: rgba(255, 255, 255, 0.96);
+    color: #222;
+    border-radius: 22px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    border: 5px solid #ffd700;
+    position: relative;
+    min-height: 240px;
+  }
+  .quest-card.completed{
+    border-color: #28a745;
+    background: #f0fff4;
+  }
+  .quest-title{
+    font-size: clamp(18px, 2.4vw, 22px);
+    font-weight: 800;
+    margin: 0 0 8px 0;
+    text-align: center;
+    color: #b30000;
+  }
+  .quest-card.completed .quest-title{ color: #1e7e34; }
 
-        /* 照片顯示/點擊拍照大區域 */
-        .photo-area {
-            width: 100%;
-            height: 200px;
-            background-color: #e9ecef;
-            border: 3px dashed #888;
-            border-radius: 14px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            overflow: hidden;
-            position: relative;
-        }
-        .photo-area:active {
-            transform: scale(0.98);
-        }
-        .photo-area img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-        .camera-hint {
-            font-size: 22px;
-            font-weight: bold;
-            color: #333;
-            text-align: center;
-            pointer-events: none;
-        }
-        .camera-icon {
-            font-size: 56px;
-            margin-bottom: 5px;
-        }
+  .photo-area{
+    width: 100%;
+    flex-grow: 1;
+    min-height: 150px;
+    background-color: #e9ecef;
+    border: 3px dashed #888;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+  }
+  .photo-area:active{ transform: scale(0.98); }
+  .photo-area img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .camera-icon{ font-size: 52px; }
+  .camera-hint{
+    font-size: 16px;
+    font-weight: 700;
+    color: #444;
+    margin-top: 4px;
+  }
 
-        /* 完成大印章 */
-        .stamp {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            background: #28a745;
-            color: white;
-            font-size: 22px;
-            font-weight: bold;
-            padding: 6px 14px;
-            border-radius: 12px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-            transform: rotate(6deg);
-            display: none;
-            z-index: 10;
-        }
-        .quest-card.completed .stamp {
-            display: block;
-            animation: popIn 0.3s ease;
-        }
+  .stamp{
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #28a745;
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    padding: 5px 12px;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    transform: rotate(6deg);
+    display: none;
+    z-index: 10;
+  }
+  .quest-card.completed .stamp{ display: block; animation: popIn 0.3s ease; }
+  @keyframes popIn{
+    0%{ transform: scale(0.5) rotate(0deg); opacity: 0; }
+    80%{ transform: scale(1.15) rotate(8deg); }
+    100%{ transform: scale(1) rotate(6deg); opacity: 1; }
+  }
 
-        @keyframes popIn {
-            0% { transform: scale(0.5) rotate(0deg); opacity: 0; }
-            80% { transform: scale(1.15) rotate(8deg); }
-            100% { transform: scale(1) rotate(6deg); opacity: 1; }
-        }
+  .card-actions{
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .btn-cam-open{
+    flex-grow: 1;
+    padding: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    background: #007bff;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .btn-save-one{
+    padding: 10px 12px;
+    font-size: 16px;
+    font-weight: 700;
+    background: var(--save-color);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    display: none;
+  }
+  .quest-card.completed .btn-save-one{ display: block; }
 
-        /* 隱藏的檔案輸入框 */
-        input[type="file"] {
-            display: none;
-        }
+  #footer-controls{
+    margin-top: 14px;
+    display: flex;
+    gap: 12px;
+  }
+  .action-btn{
+    padding: 12px 22px;
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    background: #dc3545;
+    color: white;
+  }
 
-        /* 底部輔助按鈕列（重拍/自訂名稱/老師設定） */
-        .card-actions {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            margin-top: 10px;
-            gap: 10px;
-        }
-        .btn-retake {
-            flex-grow: 1;
-            padding: 10px;
-            font-size: 18px;
-            font-weight: bold;
-            background: #007bff;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-        }
-        .btn-album {
-            padding: 10px 14px;
-            font-size: 16px;
-            background: #6c757d;
-            color: white;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-        }
+  /* ====== 全螢幕內嵌拍照視窗（沿用半透明純圖示設計） ====== */
+  #camera-modal{
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 500;
+    display: none;
+    flex-direction: column;
+  }
+  #camera-modal.open{ display: flex; }
 
-        /* 底部總控制區 */
-        #footer-controls {
-            margin-top: 20px;
-            display: flex;
-            gap: 15px;
-            z-index: 20;
-        }
-        .action-btn {
-            padding: 14px 28px;
-            font-size: 20px;
-            font-weight: bold;
-            border: none;
-            border-radius: 12px;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-        }
-        #save-btn {
-            background-color: #ffd700;
-            color: #222;
-        }
-        #reset-btn {
-            background-color: #dc3545;
-            color: white;
-        }
+  #cam-video, #cam-preview{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  #cam-preview{
+    object-fit: contain;
+    background: #000;
+    display: none;
+  }
 
-        /* 彩帶 Canvas */
-        #canvas-confetti {
-            position: fixed;
-            top: 0; left: 0;
-            width: 100vw; height: 100vh;
-            pointer-events: none;
-            z-index: 999;
-        }
-    </style>
+  .cam-top-bar{
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 510;
+  }
+  .cam-badge{
+    background: rgba(0,0,0,0.55);
+    color: #ffd700;
+    padding: 8px 16px;
+    border-radius: 99px;
+    font-size: 18px;
+    font-weight: 800;
+    backdrop-filter: blur(4px);
+  }
+  .cam-top-btns{ display: flex; gap: 8px; }
+  .cam-chip{
+    background: rgba(255,255,255,0.22);
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+
+  /* 半透明純圖示大按鍵 */
+  .cam-big-btn{
+    position: absolute;
+    border: 2px solid rgba(255,255,255,0.5);
+    border-radius: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 510;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+  }
+  .cam-big-btn .icon{
+    font-size: clamp(46px, 8vw, 88px);
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.4));
+  }
+  .cam-big-btn:active{ transform: scale(0.95); }
+
+  /* 預設橫拿放右側，直拿放下方 */
+  #btn-shutter{
+    background: rgba(242, 166, 90, 0.58);
+    right: 20px;
+    bottom: 20px;
+    width: 24vw;
+    height: 40vh;
+    max-width: 240px;
+    max-height: 260px;
+  }
+  #btn-retake{
+    background: rgba(111, 168, 220, 0.58);
+    left: 20px;
+    bottom: 20px;
+    width: 24vw;
+    height: 36vh;
+    max-width: 240px;
+    max-height: 220px;
+    display: none;
+  }
+  #btn-use-photo{
+    background: rgba(82, 183, 136, 0.65);
+    right: 20px;
+    bottom: 20px;
+    width: 24vw;
+    height: 40vh;
+    max-width: 240px;
+    max-height: 260px;
+    display: none;
+  }
+
+  @media (orientation: portrait){
+    #btn-shutter, #btn-use-photo{
+      right: 16px;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      width: 44vw;
+      height: 18vh;
+    }
+    #btn-retake{
+      left: 16px;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      width: 44vw;
+      height: 18vh;
+    }
+  }
+
+  #cam-countdown{
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.35);
+    color: #fff;
+    font-size: clamp(100px, 28vh, 240px);
+    font-weight: 800;
+    z-index: 520;
+    pointer-events: none;
+  }
+
+  #canvas-confetti{
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    pointer-events: none;
+    z-index: 999;
+  }
+</style>
 </head>
 <body>
 
-    <header>
-        <h1>🎄 新北耶誕城拍照尋寶任務</h1>
-        <div id="progress-bar">目前進度：0 / 4</div>
-    </header>
+<div class="app">
+  <header>
+    <h1>🎄 新北耶誕城拍照尋寶任務</h1>
+    <div id="progress-bar">目前進度：0 / 4</div>
+  </header>
 
-    <div id="quest-grid">
-        <!-- 任務 1 -->
-        <div class="quest-card" id="card-1">
-            <div class="stamp">✅ 完成！</div>
-            <div class="quest-title">任務 1：大耶誕樹合照</div>
-            <label class="photo-area" for="cam-1">
-                <div class="camera-hint" id="hint-1">
-                    <div class="camera-icon">📸</div>
-                    點我打開相機拍照
-                </div>
-                <img id="img-1" style="display:none;" alt="任務1照片">
-            </label>
-            <!-- capture="environment" 讓 iPad 直接開啟後鏡頭拍照 -->
-            <input type="file" id="cam-1" accept="image/*" capture="environment" onchange="handlePhoto(event, 1)">
-            <input type="file" id="alb-1" accept="image/*" onchange="handlePhoto(event, 1)">
-            <div class="card-actions">
-                <label class="btn-retake" for="cam-1">📷 拍照 / 重拍</label>
-                <label class="btn-album" for="alb-1">🖼️ 相簿</label>
-            </div>
+  <div id="quest-grid">
+    <!-- 任務 1 -->
+    <div class="quest-card" id="card-1">
+      <div class="stamp">✅ 完成！</div>
+      <div class="quest-title">任務 1：大耶誕樹合照</div>
+      <div class="photo-area" onclick="openCamera(1, '任務 1：大耶誕樹合照')">
+        <div id="hint-1" style="text-align:center;">
+          <div class="camera-icon">📷</div>
+          <div class="camera-hint">點我拍照</div>
         </div>
-
-        <!-- 任務 2 -->
-        <div class="quest-card" id="card-2">
-            <div class="stamp">✅ 完成！</div>
-            <div class="quest-title">任務 2：閃亮光廊合照</div>
-            <label class="photo-area" for="cam-2">
-                <div class="camera-hint" id="hint-2">
-                    <div class="camera-icon">📸</div>
-                    點我打開相機拍照
-                </div>
-                <img id="img-2" style="display:none;" alt="任務2照片">
-            </label>
-            <input type="file" id="cam-2" accept="image/*" capture="environment" onchange="handlePhoto(event, 2)">
-            <input type="file" id="alb-2" accept="image/*" onchange="handlePhoto(event, 2)">
-            <div class="card-actions">
-                <label class="btn-retake" for="cam-2">📷 拍照 / 重拍</label>
-                <label class="btn-album" for="alb-2">🖼️ 相簿</label>
-            </div>
-        </div>
-
-        <!-- 任務 3 -->
-        <div class="quest-card" id="card-3">
-            <div class="stamp">✅ 完成！</div>
-            <div class="quest-title">任務 3：喜歡的主題裝置</div>
-            <label class="photo-area" for="cam-3">
-                <div class="camera-hint" id="hint-3">
-                    <div class="camera-icon">📸</div>
-                    點我打開相機拍照
-                </div>
-                <img id="img-3" style="display:none;" alt="任務3照片">
-            </label>
-            <input type="file" id="cam-3" accept="image/*" capture="environment" onchange="handlePhoto(event, 3)">
-            <input type="file" id="alb-3" accept="image/*" onchange="handlePhoto(event, 3)">
-            <div class="card-actions">
-                <label class="btn-retake" for="cam-3">📷 拍照 / 重拍</label>
-                <label class="btn-album" for="alb-3">🖼️ 相簿</label>
-            </div>
-        </div>
-
-        <!-- 任務 4 -->
-        <div class="quest-card" id="card-4">
-            <div class="stamp">✅ 完成！</div>
-            <div class="quest-title">任務 4：和家人比愛心</div>
-            <label class="photo-area" for="cam-4">
-                <div class="camera-hint" id="hint-4">
-                    <div class="camera-icon">📸</div>
-                    點我打開相機拍照
-                </div>
-                <img id="img-4" style="display:none;" alt="任務4照片">
-            </label>
-            <!-- 任務 4 預設也可以用自拍鏡頭 capture="user" 或維持後鏡頭 environment -->
-            <input type="file" id="cam-4" accept="image/*" capture="environment" onchange="handlePhoto(event, 4)">
-            <input type="file" id="alb-4" accept="image/*" onchange="handlePhoto(event, 4)">
-            <div class="card-actions">
-                <label class="btn-retake" for="cam-4">📷 拍照 / 重拍</label>
-                <label class="btn-album" for="alb-4">🖼️ 相簿</label>
-            </div>
-        </div>
+        <img id="img-1" style="display:none;" alt="任務1照片">
+      </div>
+      <div class="card-actions">
+        <button class="btn-cam-open" onclick="openCamera(1, '任務 1：大耶誕樹合照')">📷 拍照 / 重拍</button>
+        <button class="btn-save-one" onclick="savePhotoToAlbum(1)">📲 存相簿</button>
+      </div>
     </div>
 
-    <div id="footer-controls">
-        <button id="save-btn" class="action-btn" onclick="alert('您可以直接按下 iPad 電源鍵+音量鍵截圖，就能把這張耶誕城集點卡存下來囉！')">📸 保存紀念卡提示</button>
-        <button id="reset-btn" class="action-btn" onclick="resetAll()">🔄 全部重來</button>
+    <!-- 任務 2 -->
+    <div class="quest-card" id="card-2">
+      <div class="stamp">✅ 完成！</div>
+      <div class="quest-title">任務 2：閃亮光廊合照</div>
+      <div class="photo-area" onclick="openCamera(2, '任務 2：閃亮光廊合照')">
+        <div id="hint-2" style="text-align:center;">
+          <div class="camera-icon">📷</div>
+          <div class="camera-hint">點我拍照</div>
+        </div>
+        <img id="img-2" style="display:none;" alt="任務2照片">
+      </div>
+      <div class="card-actions">
+        <button class="btn-cam-open" onclick="openCamera(2, '任務 2：閃亮光廊合照')">📷 拍照 / 重拍</button>
+        <button class="btn-save-one" onclick="savePhotoToAlbum(2)">📲 存相簿</button>
+      </div>
     </div>
 
-    <canvas id="canvas-confetti"></canvas>
+    <!-- 任務 3 -->
+    <div class="quest-card" id="card-3">
+      <div class="stamp">✅ 完成！</div>
+      <div class="quest-title">任務 3：喜歡的主題裝置</div>
+      <div class="photo-area" onclick="openCamera(3, '任務 3：喜歡的主題裝置')">
+        <div id="hint-3" style="text-align:center;">
+          <div class="camera-icon">📷</div>
+          <div class="camera-hint">點我拍照</div>
+        </div>
+        <img id="img-3" style="display:none;" alt="任務3照片">
+      </div>
+      <div class="card-actions">
+        <button class="btn-cam-open" onclick="openCamera(3, '任務 3：喜歡的主題裝置')">📷 拍照 / 重拍</button>
+        <button class="btn-save-one" onclick="savePhotoToAlbum(3)">📲 存相簿</button>
+      </div>
+    </div>
 
-    <script>
-        const totalQuests = 4;
-        const completedSet = new Set();
+    <!-- 任務 4 -->
+    <div class="quest-card" id="card-4">
+      <div class="stamp">✅ 完成！</div>
+      <div class="quest-title">任務 4：和家人比愛心</div>
+      <div class="photo-area" onclick="openCamera(4, '任務 4：和家人比愛心')">
+        <div id="hint-4" style="text-align:center;">
+          <div class="camera-icon">📷</div>
+          <div class="camera-hint">點我拍照</div>
+        </div>
+        <img id="img-4" style="display:none;" alt="任務4照片">
+      </div>
+      <div class="card-actions">
+        <button class="btn-cam-open" onclick="openCamera(4, '任務 4：和家人比愛心')">📷 拍照 / 重拍</button>
+        <button class="btn-save-one" onclick="savePhotoToAlbum(4)">📲 存相簿</button>
+      </div>
+    </div>
+  </div>
 
-        // Web Audio API 音效系統
-        let audioCtx = null;
-        function initAudio() {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+  <div id="footer-controls">
+    <button class="action-btn" onclick="resetAll()">🔄 全部重來</button>
+  </div>
+</div>
+
+<!-- 全螢幕內嵌拍照視窗 -->
+<div id="camera-modal">
+  <video id="cam-video" autoplay playsinline muted></video>
+  <img id="cam-preview" alt="預覽照片">
+  <div id="cam-countdown"></div>
+
+  <div class="cam-top-bar">
+    <div class="cam-badge" id="cam-quest-name">任務</div>
+    <div class="cam-top-btns">
+      <button class="cam-chip" onclick="flipCamera()">🔄 換鏡頭</button>
+      <button class="cam-chip" onclick="closeCamera()">✖ 關閉</button>
+    </div>
+  </div>
+
+  <!-- 拍照前：半透明快門大鍵 -->
+  <button id="btn-shutter" class="cam-big-btn" onclick="startCountdownCapture()" aria-label="拍照">
+    <span class="icon">📷</span>
+  </button>
+
+  <!-- 拍照後：半透明重拍 / 使用這張大鍵 -->
+  <button id="btn-retake" class="cam-big-btn" onclick="retakePhoto()" aria-label="重拍">
+    <span class="icon">↩️</span>
+  </button>
+  <button id="btn-use-photo" class="cam-big-btn" onclick="confirmPhoto()" aria-label="使用照片">
+    <span class="icon">✅</span>
+  </button>
+</div>
+
+<canvas id="canvas-confetti"></canvas>
+
+<script>
+  const totalQuests = 4;
+  const completedSet = new Set();
+  const questPhotos = {}; // { id: { url, blob } }
+
+  let activeQuestId = null;
+  let camStream = null;
+  let currentFacing = "environment";
+  let tempData = null; // { url, blob }
+  let isCounting = false;
+
+  const modal = document.getElementById("camera-modal");
+  const video = document.getElementById("cam-video");
+  const preview = document.getElementById("cam-preview");
+  const countdownEl = document.getElementById("cam-countdown");
+  const btnShutter = document.getElementById("btn-shutter");
+  const btnRetake = document.getElementById("btn-retake");
+  const btnUse = document.getElementById("btn-use-photo");
+
+  // 音效與語音
+  let audioCtx = null;
+  function initAudio(){
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+  }
+  function playBeep(freq, dur){
+    try{
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    }catch(e){}
+  }
+  function speak(text){
+    if(!("speechSynthesis" in window)) return;
+    try{
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-TW";
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  function playVictorySound(){
+    initAudio();
+    [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      const t = audioCtx.currentTime + idx * 0.12;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.25, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.4);
+    });
+  }
+
+  // 開啟內嵌相機
+  async function openCamera(id, title){
+    activeQuestId = id;
+    document.getElementById("cam-quest-name").textContent = title;
+    modal.classList.add("open");
+    showLiveMode();
+    await startStream();
+    speak("準備好就可以按拍照");
+  }
+
+  async function startStream(){
+    if(camStream) camStream.getTracks().forEach(t => t.stop());
+    try{
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: currentFacing } }, audio: false });
+      video.srcObject = camStream;
+      await video.play().catch(()=>{});
+    }catch(e){
+      try{
+        camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        video.srcObject = camStream;
+        await video.play().catch(()=>{});
+      }catch(e2){
+        alert("無法開啟相機，請確認瀏覽器已允許相機權限。");
+        closeCamera();
+      }
+    }
+  }
+
+  async function flipCamera(){
+    currentFacing = (currentFacing === "environment") ? "user" : "environment";
+    await startStream();
+    speak("已切換鏡頭");
+  }
+
+  function showLiveMode(){
+    tempData = null;
+    video.style.display = "block";
+    preview.style.display = "none";
+    btnShutter.style.display = "flex";
+    btnRetake.style.display = "none";
+    btnUse.style.display = "none";
+  }
+
+  function showReviewMode(){
+    video.style.display = "none";
+    preview.src = tempData.url;
+    preview.style.display = "block";
+    btnShutter.style.display = "none";
+    btnRetake.style.display = "flex";
+    btnUse.style.display = "flex";
+  }
+
+  function startCountdownCapture(){
+    if(isCounting || !camStream) return;
+    isCounting = true;
+    btnShutter.style.display = "none";
+    let n = 3;
+    const cn = ["", "一", "二", "三"];
+    countdownEl.textContent = n;
+    countdownEl.style.display = "flex";
+    playBeep(660, 0.12);
+    speak(cn[n]);
+
+    const timer = setInterval(() => {
+      n -= 1;
+      if(n > 0){
+        countdownEl.textContent = n;
+        playBeep(660, 0.12);
+        speak(cn[n]);
+      } else {
+        clearInterval(timer);
+        countdownEl.style.display = "none";
+        playBeep(1100, 0.18);
+        speak("拍照");
+        captureFrame();
+        isCounting = false;
+      }
+    }, 1000);
+  }
+
+  function captureFrame(){
+    const w = video.videoWidth, h = video.videoHeight;
+    if(!w || !h){ showLiveMode(); return; }
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    c.getContext("2d").drawImage(video, 0, 0, w, h);
+    const url = c.toDataURL("image/jpeg", 0.92);
+    c.toBlob(blob => {
+      tempData = { url, blob };
+      showReviewMode();
+    }, "image/jpeg", 0.92);
+  }
+
+  function retakePhoto(){
+    showLiveMode();
+    speak("重新拍照");
+  }
+
+  function confirmPhoto(){
+    if(!tempData || !activeQuestId) return;
+    questPhotos[activeQuestId] = tempData;
+
+    const img = document.getElementById(`img-${activeQuestId}`);
+    const hint = document.getElementById(`hint-${activeQuestId}`);
+    const card = document.getElementById(`card-${activeQuestId}`);
+    img.src = tempData.url;
+    img.style.display = "block";
+    hint.style.display = "none";
+    card.classList.add("completed");
+
+    completedSet.add(activeQuestId);
+    updateProgress();
+    closeCamera();
+    playBeep(880, 0.18);
+    speak("太棒了，任務完成！");
+
+    if(completedSet.size === totalQuests){
+      setTimeout(() => { playVictorySound(); triggerConfetti(); }, 350);
+    }
+  }
+
+  function closeCamera(){
+    modal.classList.remove("open");
+    if(camStream){
+      camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+    }
+  }
+
+  async function savePhotoToAlbum(id){
+    const data = questPhotos[id];
+    if(!data) return;
+    const fileName = `耶誕城任務_${id}.jpg`;
+    if(data.blob && navigator.canShare){
+      try{
+        const file = new File([data.blob], fileName, { type: "image/jpeg" });
+        if(navigator.canShare({ files: [file] })){
+          await navigator.share({ files: [file], title: "保存照片" });
+          return;
         }
+      }catch(e){
+        if(e.name === "AbortError") return;
+      }
+    }
+    const a = document.createElement("a");
+    a.href = data.url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
 
-        function playSuccessSound() {
-            initAudio();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
-            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.2);
-        }
+  function updateProgress(){
+    const bar = document.getElementById("progress-bar");
+    if(completedSet.size === totalQuests){
+      bar.textContent = `🎉 全部完成！（${completedSet.size} / ${totalQuests}）`;
+      bar.style.background = "#28a745";
+    } else {
+      bar.textContent = `目前進度：${completedSet.size} / ${totalQuests}`;
+      bar.style.background = "rgba(255,255,255,0.18)";
+    }
+  }
 
-        function playVictorySound() {
-            initAudio();
-            const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
-            notes.forEach((freq, idx) => {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'triangle';
-                const startTime = audioCtx.currentTime + idx * 0.13;
-                osc.frequency.setValueAtTime(freq, startTime);
-                gain.gain.setValueAtTime(0.3, startTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.45);
-                osc.connect(gain); gain.connect(audioCtx.destination);
-                osc.start(startTime);
-                osc.stop(startTime + 0.45);
-            });
-        }
+  function resetAll(){
+    if(!confirm("確定要清空所有照片，重新開始嗎？")) return;
+    completedSet.clear();
+    for(let i = 1; i <= totalQuests; i++){
+      delete questPhotos[i];
+      document.getElementById(`card-${i}`).classList.remove("completed");
+      const img = document.getElementById(`img-${i}`);
+      img.style.display = "none"; img.src = "";
+      document.getElementById(`hint-${i}`).style.display = "block";
+    }
+    updateProgress();
+  }
 
-        function handlePhoto(event, id) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            initAudio();
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = document.getElementById(`img-${id}`);
-                const hint = document.getElementById(`hint-${id}`);
-                const card = document.getElementById(`card-${id}`);
-
-                img.src = e.target.result;
-                img.style.display = 'block';
-                hint.style.display = 'none';
-                card.classList.add('completed');
-
-                completedSet.add(id);
-                updateProgress();
-                playSuccessSound();
-
-                if (completedSet.size === totalQuests) {
-                    setTimeout(() => {
-                        playVictorySound();
-                        triggerConfetti();
-                    }, 300);
-                }
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function updateProgress() {
-            const bar = document.getElementById('progress-bar');
-            if (completedSet.size === totalQuests) {
-                bar.textContent = `🎉 全部完成！（${completedSet.size} / ${totalQuests}）`;
-                bar.style.background = '#28a745';
-            } else {
-                bar.textContent = `目前進度：${completedSet.size} / ${totalQuests}`;
-                bar.style.background = 'rgba(255,255,255,0.15)';
-            }
-        }
-
-        function resetAll() {
-            if (!confirm('確定要清空所有照片，重新開始嗎？')) return;
-            completedSet.clear();
-            for (let i = 1; i <= totalQuests; i++) {
-                document.getElementById(`card-${i}`).classList.remove('completed');
-                const img = document.getElementById(`img-${i}`);
-                img.style.display = 'none';
-                img.src = '';
-                document.getElementById(`hint-${i}`).style.display = 'block';
-                document.getElementById(`cam-${i}`).value = '';
-                document.getElementById(`alb-${i}`).value = '';
-            }
-            updateProgress();
-        }
-
-        function triggerConfetti() {
-            const canvas = document.getElementById('canvas-confetti');
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-            const ctx = canvas.getContext('2d');
-            const particles = Array.from({ length: 120 }).map(() => ({
-                x: canvas.width / 2,
-                y: canvas.height / 2,
-                vx: (Math.random() - 0.5) * 18,
-                vy: (Math.random() - 0.5) * 18 - 5,
-                color: `hsl(${Math.random() * 360}, 100%, 55%)`,
-                size: Math.random() * 9 + 5
-            }));
-
-            let frame = 0;
-            function animate() {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                particles.forEach(p => {
-                    p.x += p.vx;
-                    p.y += p.vy;
-                    p.vy += 0.25;
-                    ctx.fillStyle = p.color;
-                    ctx.fillRect(p.x, p.y, p.size, p.size);
-                });
-                if (++frame < 120) requestAnimationFrame(animate);
-                else ctx.clearRect(0, 0, canvas.width, canvas.height);
-            }
-            animate();
-        }
-    </script>
+  function triggerConfetti(){
+    const canvas = document.getElementById("canvas-confetti");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const ctx = canvas.getContext("2d");
+    const particles = Array.from({ length: 120 }).map(() => ({
+      x: canvas.width / 2, y: canvas.height / 2,
+      vx: (Math.random() - 0.5) * 18, vy: (Math.random() - 0.5) * 18 - 5,
+      color: `hsl(${Math.random() * 360}, 100%, 55%)`,
+      size: Math.random() * 9 + 5
+    }));
+    let frame = 0;
+    function animate(){
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.25;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      });
+      if(++frame < 120) requestAnimationFrame(animate);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    animate();
+  }
+</script>
 </body>
 </html>
