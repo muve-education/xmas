@@ -716,4 +716,93 @@
   function speak(text){ if(!("speechSynthesis" in window)) return; try{ window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "zh-TW"; window.speechSynthesis.speak(u); }catch(e){} }
   function playVictorySound(){
     initAudio();
-    [523.25, 659.25, 783.99, 1
+    [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(); osc.type = "triangle";
+      const t = audioCtx.currentTime + idx * 0.12; osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.25, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+      osc.connect(gain); gain.connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.4);
+    });
+  }
+
+  async function openCamera(id, title){
+    activeQuestId = id; document.getElementById("cam-quest-name").textContent = title;
+    modal.classList.add("open"); toggleCamEdit(false); initCamLayout(); showLiveMode();
+    await startStream(); speak("準備好就可以按拍照");
+  }
+  async function startStream(){
+    if(camStream) camStream.getTracks().forEach(t => t.stop());
+    try{ camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: currentFacing } }, audio: false }); video.srcObject = camStream; await video.play().catch(()=>{}); }
+    catch(e){
+      try{ camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); video.srcObject = camStream; await video.play().catch(()=>{}); }
+      catch(e2){ alert("無法開啟相機，請確認瀏覽器已允許相機權限。"); closeCamera(); }
+    }
+  }
+  async function flipCamera(){ currentFacing = (currentFacing === "environment") ? "user" : "environment"; await startStream(); speak("已切換鏡頭"); }
+  function showLiveMode(){ tempData = null; video.style.display = "block"; preview.style.display = "none"; btnShutter.style.display = "flex"; btnRetake.style.display = "none"; btnUse.style.display = "none"; }
+  function showReviewMode(){ video.style.display = "none"; preview.src = tempData.url; preview.style.display = "block"; btnShutter.style.display = "none"; btnRetake.style.display = "flex"; btnUse.style.display = "flex"; }
+  function onShutterClick(){
+    if(camEditMode || isCounting || !camStream) return;
+    isCounting = true; btnShutter.style.display = "none";
+    let n = 3; const cn = ["", "一", "二", "三"];
+    countdownEl.textContent = n; countdownEl.style.display = "flex"; playBeep(660, 0.12); speak(cn[n]);
+    const timer = setInterval(() => {
+      n -= 1;
+      if(n > 0){ countdownEl.textContent = n; playBeep(660, 0.12); speak(cn[n]); }
+      else { clearInterval(timer); countdownEl.style.display = "none"; playBeep(1100, 0.18); speak("拍照"); captureFrame(); isCounting = false; }
+    }, 1000);
+  }
+  function captureFrame(){
+    const w = video.videoWidth, h = video.videoHeight; if(!w || !h){ showLiveMode(); return; }
+    const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(video, 0, 0, w, h);
+    const url = c.toDataURL("image/jpeg", 0.92);
+    c.toBlob(blob => { tempData = { url, blob }; showReviewMode(); }, "image/jpeg", 0.92);
+  }
+  function onRetakeClick(){ if(!camEditMode){ showLiveMode(); speak("重新拍照"); } }
+  function onUseClick(){
+    if(camEditMode || !tempData || !activeQuestId) return;
+    questPhotos[activeQuestId] = tempData;
+    const img = document.getElementById(`img-${activeQuestId}`);
+    img.src = tempData.url; img.style.display = "block";
+    document.getElementById(`hint-${activeQuestId}`).style.display = "none";
+    document.getElementById(`card-${activeQuestId}`).classList.add("completed");
+    completedSet.add(activeQuestId); updateProgress(); closeCamera();
+    playBeep(880, 0.18); speak("太棒了，任務完成！");
+    if(completedSet.size === totalQuests){ setTimeout(() => { playVictorySound(); triggerConfetti(); }, 350); }
+  }
+  function closeCamera(){ toggleCamEdit(false); modal.classList.remove("open"); if(camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
+  async function savePhotoToAlbum(id){
+    const data = questPhotos[id]; if(!data) return; const fileName = `耶誕城任務_${id}.jpg`;
+    if(data.blob && navigator.canShare){
+      try{ const file = new File([data.blob], fileName, { type: "image/jpeg" }); if(navigator.canShare({ files: [file] })){ await navigator.share({ files: [file], title: "保存照片" }); return; } }
+      catch(e){ if(e.name === "AbortError") return; }
+    }
+    const a = document.createElement("a"); a.href = data.url; a.download = fileName; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+  function updateProgress(){
+    const bar = document.getElementById("progress-bar"); btnExportCollage.disabled = (completedSet.size === 0);
+    if(completedSet.size === totalQuests){ bar.textContent = `🎉 全部完成！（${completedSet.size} / ${totalQuests}）`; bar.style.background = "#7BC5B8"; bar.style.color = "#FFFFFF"; }
+    else { bar.textContent = `進度：${completedSet.size} / ${totalQuests}`; bar.style.background = "#FFFFFF"; bar.style.color = "#4A2E2B"; }
+  }
+  function resetAll(){
+    if(!confirm("確定要清空所有照片，重新開始嗎？")) return; completedSet.clear();
+    for(let i = 1; i <= totalQuests; i++){
+      delete questPhotos[i]; document.getElementById(`card-${i}`).classList.remove("completed");
+      const img = document.getElementById(`img-${i}`); img.style.display = "none"; img.src = ""; document.getElementById(`hint-${i}`).style.display = "block";
+    }
+    updateProgress();
+  }
+  function triggerConfetti(){
+    const canvas = document.getElementById("canvas-confetti"); canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    const ctx = canvas.getContext("2d"), colors = ["#F29CB0", "#FFE066", "#7BC5B8", "#B8A4D6", "#FFFFFF"];
+    const particles = Array.from({ length: 120 }).map(() => ({ x: canvas.width / 2, y: canvas.height / 2, vx: (Math.random() - 0.5) * 18, vy: (Math.random() - 0.5) * 18 - 5, color: colors[Math.floor(Math.random() * colors.length)], size: Math.random() * 10 + 6 }));
+    let frame = 0;
+    function animate(){
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.25; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); });
+      if(++frame < 120) requestAnimationFrame(animate); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    animate();
+  }
+</script>
+</body>
+</html>
