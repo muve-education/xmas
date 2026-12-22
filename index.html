@@ -195,16 +195,16 @@
     color: white;
   }
 
-  /* ====== 全螢幕內嵌拍照視窗（沿用半透明純圖示設計） ====== */
+  /* ====== 全螢幕內嵌拍照視窗（半透明純圖示＋可手動拖曳調整） ====== */
   #camera-modal{
     position: fixed;
     inset: 0;
     background: #000;
     z-index: 500;
     display: none;
-    flex-direction: column;
+    overflow: hidden;
   }
-  #camera-modal.open{ display: flex; }
+  #camera-modal.open{ display: block; }
 
   #cam-video, #cam-preview{
     position: absolute;
@@ -225,36 +225,44 @@
     left: 14px;
     right: 14px;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    z-index: 510;
+    gap: 8px;
+    z-index: 520;
   }
   .cam-badge{
     background: rgba(0,0,0,0.55);
     color: #ffd700;
     padding: 8px 16px;
     border-radius: 99px;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 800;
     backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
   }
   .cam-top-btns{ display: flex; gap: 8px; }
   .cam-chip{
     background: rgba(255,255,255,0.22);
     color: #fff;
-    border: 2px solid rgba(255,255,255,0.4);
+    border: 2px solid rgba(255,255,255,0.45);
     border-radius: 14px;
-    padding: 10px 14px;
-    font-size: 16px;
+    padding: 9px 13px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
     backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .cam-chip.on{
+    background: rgba(111, 168, 220, 0.85);
+    border-color: #fff;
   }
 
   /* 半透明純圖示大按鍵 */
   .cam-big-btn{
     position: absolute;
-    border: 2px solid rgba(255,255,255,0.5);
+    border: 2px solid rgba(255,255,255,0.55);
     border-radius: 28px;
     display: flex;
     align-items: center;
@@ -264,58 +272,85 @@
     -webkit-backdrop-filter: blur(6px);
     z-index: 510;
     box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+    touch-action: none;
+    overflow: hidden;
   }
   .cam-big-btn .icon{
-    font-size: clamp(46px, 8vw, 88px);
+    font-size: clamp(44px, 8vw, 90px);
     filter: drop-shadow(0 3px 6px rgba(0,0,0,0.4));
+    pointer-events: none;
   }
-  .cam-big-btn:active{ transform: scale(0.95); }
+  .cam-big-btn:active{ transform: scale(0.96); }
 
-  /* 預設橫拿放右側，直拿放下方 */
-  #btn-shutter{
-    background: rgba(242, 166, 90, 0.58);
-    right: 20px;
-    bottom: 20px;
-    width: 24vw;
-    height: 40vh;
-    max-width: 240px;
-    max-height: 260px;
-  }
-  #btn-retake{
-    background: rgba(111, 168, 220, 0.58);
-    left: 20px;
-    bottom: 20px;
-    width: 24vw;
-    height: 36vh;
-    max-width: 240px;
-    max-height: 220px;
-    display: none;
-  }
-  #btn-use-photo{
-    background: rgba(82, 183, 136, 0.65);
-    right: 20px;
-    bottom: 20px;
-    width: 24vw;
-    height: 40vh;
-    max-width: 240px;
-    max-height: 260px;
-    display: none;
-  }
+  #btn-shutter{ background: rgba(242, 166, 90, 0.58); }
+  #btn-retake{ background: rgba(111, 168, 220, 0.58); display: none; }
+  #btn-use-photo{ background: rgba(82, 183, 136, 0.65); display: none; }
 
-  @media (orientation: portrait){
-    #btn-shutter, #btn-use-photo{
-      right: 16px;
-      bottom: max(20px, env(safe-area-inset-bottom));
-      width: 44vw;
-      height: 18vh;
-    }
-    #btn-retake{
-      left: 16px;
-      bottom: max(20px, env(safe-area-inset-bottom));
-      width: 44vw;
-      height: 18vh;
-    }
+  /* 編輯模式框線與縮放手柄 */
+  .cam-big-btn.editable{
+    cursor: move;
+    outline: 4px dashed rgba(255,255,255,0.95);
+    outline-offset: -4px;
   }
+  .resize-handle{
+    display: none;
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    width: 38px;
+    height: 38px;
+    background: #fff;
+    border-radius: 10px;
+    cursor: nwse-resize;
+    z-index: 515;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    touch-action: none;
+  }
+  .resize-handle::after{
+    content: "";
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 14px;
+    height: 14px;
+    border-right: 4px solid #4A3F35;
+    border-bottom: 4px solid #4A3F35;
+  }
+  .cam-big-btn.editable .resize-handle{ display: block; }
+
+  /* 編輯工具列 */
+  #cam-edit-toolbar{
+    position: absolute;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    background: rgba(25, 22, 18, 0.92);
+    border-radius: 20px;
+    padding: 12px 16px;
+    display: none;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    z-index: 530;
+    width: min(94%, 640px);
+  }
+  #camera-modal.edit-mode #cam-edit-toolbar{ display: flex; }
+  #cam-edit-toolbar span.hint{
+    color: #eadfce;
+    font-size: 13px;
+  }
+  #cam-edit-toolbar button{
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #4A3F35;
+    color: #fff;
+  }
+  #cam-edit-toolbar button.primary{ background: #6FA8DC; }
 
   #cam-countdown{
     position: absolute;
@@ -327,7 +362,7 @@
     color: #fff;
     font-size: clamp(100px, 28vh, 240px);
     font-weight: 800;
-    z-index: 520;
+    z-index: 540;
     pointer-events: none;
   }
 
@@ -432,23 +467,34 @@
   <div class="cam-top-bar">
     <div class="cam-badge" id="cam-quest-name">任務</div>
     <div class="cam-top-btns">
+      <button class="cam-chip" id="btn-cam-edit" onclick="toggleCamEdit()">⚙️ 調整</button>
       <button class="cam-chip" onclick="flipCamera()">🔄 換鏡頭</button>
       <button class="cam-chip" onclick="closeCamera()">✖ 關閉</button>
     </div>
   </div>
 
   <!-- 拍照前：半透明快門大鍵 -->
-  <button id="btn-shutter" class="cam-big-btn" onclick="startCountdownCapture()" aria-label="拍照">
+  <button id="btn-shutter" class="cam-big-btn" onclick="onShutterClick()" aria-label="拍照">
     <span class="icon">📷</span>
+    <div class="resize-handle" data-target="shutter"></div>
   </button>
 
   <!-- 拍照後：半透明重拍 / 使用這張大鍵 -->
-  <button id="btn-retake" class="cam-big-btn" onclick="retakePhoto()" aria-label="重拍">
+  <button id="btn-retake" class="cam-big-btn" onclick="onRetakeClick()" aria-label="重拍">
     <span class="icon">↩️</span>
+    <div class="resize-handle" data-target="retake"></div>
   </button>
-  <button id="btn-use-photo" class="cam-big-btn" onclick="confirmPhoto()" aria-label="使用照片">
+  <button id="btn-use-photo" class="cam-big-btn" onclick="onUseClick()" aria-label="使用照片">
     <span class="icon">✅</span>
+    <div class="resize-handle" data-target="use"></div>
   </button>
+
+  <!-- 編輯工具列 -->
+  <div id="cam-edit-toolbar">
+    <span class="hint">拖曳按鍵移動位置，拖右下角白塊縮放</span>
+    <button onclick="resetCamLayout()">重設預設</button>
+    <button class="primary" onclick="toggleCamEdit(false)">完成編輯</button>
+  </div>
 </div>
 
 <canvas id="canvas-confetti"></canvas>
@@ -456,13 +502,16 @@
 <script>
   const totalQuests = 4;
   const completedSet = new Set();
-  const questPhotos = {}; // { id: { url, blob } }
+  const questPhotos = {};
+  const LAYOUT_KEY = "xmas-quest-cam-layout-v1";
 
   let activeQuestId = null;
   let camStream = null;
   let currentFacing = "environment";
-  let tempData = null; // { url, blob }
+  let tempData = null;
   let isCounting = false;
+  let camEditMode = false;
+  let camLayout = null;
 
   const modal = document.getElementById("camera-modal");
   const video = document.getElementById("cam-video");
@@ -471,8 +520,143 @@
   const btnShutter = document.getElementById("btn-shutter");
   const btnRetake = document.getElementById("btn-retake");
   const btnUse = document.getElementById("btn-use-photo");
+  const btnCamEdit = document.getElementById("btn-cam-edit");
 
-  // 音效與語音
+  // ---------- 拍照按鍵版面管理（支援手動拖曳與縮放並記憶） ----------
+  function elForCam(key){
+    if(key === "shutter") return btnShutter;
+    if(key === "retake") return btnRetake;
+    return btnUse;
+  }
+
+  function defaultCamLayout(){
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const isPortrait = H > W;
+    if(isPortrait){
+      const bw = Math.min(240, W * 0.44);
+      const bh = Math.min(180, H * 0.2);
+      return {
+        shutter: { left: W - bw - 16, top: H - bh - 24, width: bw, height: bh },
+        retake:  { left: 16,          top: H - bh - 24, width: bw, height: bh },
+        use:     { left: W - bw - 16, top: H - bh - 24, width: bw, height: bh }
+      };
+    } else {
+      const bw = Math.min(240, W * 0.24);
+      const bh = Math.min(250, H * 0.4);
+      return {
+        shutter: { left: W - bw - 20, top: H - bh - 20, width: bw, height: bh },
+        retake:  { left: 20,          top: H - bh - 20, width: bw, height: bh },
+        use:     { left: W - bw - 20, top: H - bh - 20, width: bw, height: bh }
+      };
+    }
+  }
+
+  function clampBox(box){
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    box.width = Math.min(Math.max(box.width, 90), W);
+    box.height = Math.min(Math.max(box.height, 80), H);
+    box.left = Math.min(Math.max(box.left, 0), W - box.width);
+    box.top = Math.min(Math.max(box.top, 0), H - box.height);
+    return box;
+  }
+
+  function applyCamLayout(){
+    if(!camLayout) return;
+    Object.keys(camLayout).forEach(key => {
+      const b = clampBox(camLayout[key]);
+      const el = elForCam(key);
+      el.style.left = b.left + "px";
+      el.style.top = b.top + "px";
+      el.style.width = b.width + "px";
+      el.style.height = b.height + "px";
+    });
+  }
+
+  function saveCamLayout(){
+    try{ localStorage.setItem(LAYOUT_KEY, JSON.stringify(camLayout)); }catch(e){}
+  }
+
+  function initCamLayout(){
+    try{
+      const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY));
+      if(saved && saved.shutter && saved.retake && saved.use){
+        camLayout = saved;
+      } else {
+        camLayout = defaultCamLayout();
+      }
+    }catch(e){
+      camLayout = defaultCamLayout();
+    }
+    applyCamLayout();
+  }
+
+  function resetCamLayout(){
+    camLayout = defaultCamLayout();
+    applyCamLayout();
+    saveCamLayout();
+  }
+
+  function toggleCamEdit(force){
+    camEditMode = (typeof force === "boolean") ? force : !camEditMode;
+    modal.classList.toggle("edit-mode", camEditMode);
+    btnCamEdit.classList.toggle("on", camEditMode);
+    [btnShutter, btnRetake, btnUse].forEach(el => el.classList.toggle("editable", camEditMode));
+  }
+
+  // 通用指標拖曳（支援 iPad 手指觸控與滑鼠）
+  function startDrag(e, key){
+    if(!camEditMode) return;
+    e.preventDefault();
+    const box = camLayout[key];
+    const startX = e.clientX, startY = e.clientY;
+    const startLeft = box.left, startTop = box.top;
+    function onMove(ev){
+      box.left = startLeft + (ev.clientX - startX);
+      box.top = startTop + (ev.clientY - startY);
+      applyCamLayout();
+    }
+    function onUp(){
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      saveCamLayout();
+    }
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+  }
+
+  function startResize(e, key){
+    if(!camEditMode) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const box = camLayout[key];
+    const startX = e.clientX, startY = e.clientY;
+    const startW = box.width, startH = box.height;
+    function onMove(ev){
+      box.width = startW + (ev.clientX - startX);
+      box.height = startH + (ev.clientY - startY);
+      applyCamLayout();
+    }
+    function onUp(){
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      saveCamLayout();
+    }
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+  }
+
+  btnShutter.addEventListener("pointerdown", e => { if(camEditMode && !e.target.closest(".resize-handle")) startDrag(e, "shutter"); });
+  btnRetake.addEventListener("pointerdown", e => { if(camEditMode && !e.target.closest(".resize-handle")) startDrag(e, "retake"); });
+  btnUse.addEventListener("pointerdown", e => { if(camEditMode && !e.target.closest(".resize-handle")) startDrag(e, "use"); });
+  document.querySelector('.resize-handle[data-target="shutter"]').addEventListener("pointerdown", e => startResize(e, "shutter"));
+  document.querySelector('.resize-handle[data-target="retake"]').addEventListener("pointerdown", e => startResize(e, "retake"));
+  document.querySelector('.resize-handle[data-target="use"]').addEventListener("pointerdown", e => startResize(e, "use"));
+
+  window.addEventListener("resize", () => { if(modal.classList.contains("open")) applyCamLayout(); });
+
+  // ---------- 音效與語音 ----------
   let audioCtx = null;
   function initAudio(){
     if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -513,11 +697,13 @@
     });
   }
 
-  // 開啟內嵌相機
+  // ---------- 相機控制 ----------
   async function openCamera(id, title){
     activeQuestId = id;
     document.getElementById("cam-quest-name").textContent = title;
     modal.classList.add("open");
+    toggleCamEdit(false);
+    initCamLayout();
     showLiveMode();
     await startStream();
     speak("準備好就可以按拍照");
@@ -565,8 +751,8 @@
     btnUse.style.display = "flex";
   }
 
-  function startCountdownCapture(){
-    if(isCounting || !camStream) return;
+  function onShutterClick(){
+    if(camEditMode || isCounting || !camStream) return;
     isCounting = true;
     btnShutter.style.display = "none";
     let n = 3;
@@ -606,13 +792,14 @@
     }, "image/jpeg", 0.92);
   }
 
-  function retakePhoto(){
+  function onRetakeClick(){
+    if(camEditMode) return;
     showLiveMode();
     speak("重新拍照");
   }
 
-  function confirmPhoto(){
-    if(!tempData || !activeQuestId) return;
+  function onUseClick(){
+    if(camEditMode || !tempData || !activeQuestId) return;
     questPhotos[activeQuestId] = tempData;
 
     const img = document.getElementById(`img-${activeQuestId}`);
@@ -635,6 +822,7 @@
   }
 
   function closeCamera(){
+    toggleCamEdit(false);
     modal.classList.remove("open");
     if(camStream){
       camStream.getTracks().forEach(t => t.stop());
