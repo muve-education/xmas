@@ -698,14 +698,6 @@
       }
       ctx.restore();
 
-      if(questPhotos[id]){
-        ctx.save(); roundRectPath(ctx, cx + cardW - 148, cy + 94, 126, 48, 16);
-        ctx.fillStyle = "#7BC5B8"; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = "#4A2E2B"; ctx.stroke();
-        ctx.fillStyle = "#FFFFFF"; ctx.font = `bold 24px ${CANVAS_FONT}`;
-        ctx.fillText("✅ 完成", cx + cardW - 85, cy + 127); ctx.restore();
-      }
-    }
-
     // 底部可愛插畫列（耶誕樹＋禮物盒＋兔兔＋小鳥）
     drawMiniTree(ctx, 90, H - 82, 0.95);
     drawMiniGift(ctx, 185, H - 48, 0.85, "#B8A4D6", "#FFE066");
